@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateDos 7 - Checkout</title>
+  <script src="https://cdn.tailwindcss.com/3.4.1"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            surface: {
+              base: '#08090d',
+              card: 'rgba(17, 21, 33, 0.65)',
+              elevated: 'rgba(23, 29, 45, 0.75)',
+              border: 'rgba(255, 255, 255, 0.07)',
+              borderHover: 'rgba(99, 102, 241, 0.35)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: #07080c;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.12), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(14, 165, 233, 0.05), transparent 70%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.35); }
+    .glass-panel {
+      background: rgba(15, 19, 31, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-card {
+      background: rgba(15, 19, 31, 0.5);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover { border-color: rgba(99, 102, 241, 0.25); }
+    .modal-backdrop {
+      background: rgba(4, 6, 12, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    .modal-dialog {
+      animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .input-field {
+      background: rgba(11, 15, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #f1f5f9;
+      font-size: 13.5px;
+      transition: all 0.15s ease;
+      outline: none;
+      width: 100%;
+    }
+    .input-field:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      background: rgba(13, 18, 32, 0.95);
+    }
+    .input-field::placeholder { color: #64748b; }
+    select.input-field {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 14px;
+      padding-right: 32px;
+    }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-primary { background: #4f46e5; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+    .btn-primary:hover { background: #5b54f6; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; border-color: rgba(255, 255, 255, 0.15); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .nav-tab {
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tab:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.04); }
+    .nav-tab.active {
+      background: rgba(99, 102, 241, 0.16);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .badge-blue { background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); }
+    .badge-yellow { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); }
+    .badge-red { background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.25); }
+    .badge-gray { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.18); }
+    .table-container { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      padding: 10px 16px;
+      background: rgba(12, 16, 26, 0.6);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    td { font-size: 13px; padding: 12px 16px; color: #cbd5e1; border-bottom: 1px solid rgba(255, 255, 255, 0.04); vertical-align: middle; }
+    tr.data-row { transition: background 0.12s ease; }
+    tr.data-row:hover { background: rgba(255, 255, 255, 0.02); }
+    tr.data-row:last-child td { border-bottom: none; }
+    .otp-timer {
+      color: #fbbf24;
+      font-weight: 500;
+      min-width: 3ch;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- PRODUCT DETAIL -->
+  <div id="product-detail-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl">
+      <div id="product-detail-card" class="glass-panel rounded-2xl p-8 text-center border border-white/[0.06]">
+        <div id="product-detail-img" class="w-20 h-20 mx-auto rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-6">
+          <svg class="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h2 id="product-detail-nome" class="text-2xl font-bold tracking-tight text-white mb-2">Produto</h2>
+        <p id="product-detail-desc" class="text-base text-slate-400 mb-6">Descrição do produto</p>
+        <div class="flex items-center justify-center gap-4 mb-8">
+          <div class="text-4xl font-mono font-bold text-emerald-400">MZN <span id="product-detail-preco">0.00</span></div>
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Preço</span>
+            <span id="product-detail-qtd" class="text-xs text-indigo-300 font-mono ml-2">1x</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 mb-6">
+          <span class="text-sm text-slate-400">Telefone de Destino</span>
+          <span id="product-detail-phone" class="font-mono text-indigo-300"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-4 shadow-lg shadow-indigo-500/5">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight text-white">GateDos 7</h1>
+        <p class="text-xs text-slate-400 mt-1">Terminal de Gestão Financeira</p>
+      </div>
+
+      <div class="glass-panel p-7 rounded-2xl shadow-2xl relative">
+        <form onsubmit="event.preventDefault(); doLogin();" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Email de Acesso</label>
+            <input id="login-email" type="email" placeholder="admin@gatedos7.com" required class="input-field" autocomplete="username">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-medium text-slate-400">Senha Segura</label>
+            </div>
+            <input id="login-pass" type="password" placeholder="••••••••" required class="input-field" autocomplete="current-password">
+          </div>
+          <div id="login-err" class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 hidden text-center"></div>
+          <button id="login-btn" type="submit" class="btn-action btn-primary w-full py-2.5 mt-2 font-medium">
+            <span>Aceder ao Painel</span>
+            <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="text-center mt-6 text-xs text-slate-600">
+        Ambiente Restrito &middot; Conexão Criptografada
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT SCREEN -->
+  <div id="checkout-screen" class="hidden min-h-screen flex flex-col">
+    <header class="glass-panel border-b border-white/[0.06] bg-[#08090d]/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/20 text-indigo-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-white font-semibold text-sm tracking-tick">GateDos 7</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">PRO</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Motor Ativo</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="goBackToProducts()" class="btn-action btn-secondary text-xs py-1.5 px-3">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7m0 0l7 7-7 7m7 7v-4a1 1 0 00-1-1h-4a1 1 0 00-1-1v-4" />
+          </svg>
+          <span>Voltar</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div id="checkout-product-info" class="glass-panel rounded-xl p-6 mb-6 border border-white/[0.06]">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <h3 class="text-font-semibold text-white tracking-tight">Produto</h3>
+            <p id="co-produto-nome" class="text-base text-slate-400 mt-1">Carregando...</p>
+            <p id="co-produto-desc" class-text-sm text-slate-400 mt-1">Descrição</p>
+          </div>
+          <div>
+            <h3 class="text-font-semibold text-white tracking-tight">Preço</h3>
+            <p id="co-produto-preco" class="text-3xl font-mono text-emerald-400">MZN 0.00</p>
+          </div>
+        </div>
+        <div class="pt-4 border-t border-white/[0.06]">
+          <p class="text-xs text-slate-400">Telefone de destino para cobrança</p>
+          <p id="co-produto-phone" class="font-mono text-indigo-300 text-sm"></p>
+        </div>
+      </div>
+
+      <div id="checkout-form-section" class="glass-panel rounded-xl p-6 border border-white/[0.06] hidden">
+        <form id="checkout-form" class="space-y-4">
+          <input type="hidden" id="co-produto-id" value="">
+          <input type="hidden" id="co-venda-id" value="">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Telefone *</label>
+            <input id="co-phone" type="tel" placeholder="258870793069" required class="input-field" autocomplete="tel">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">PIN *</label>
+            <input id="co-pin" type="number" placeholder="123456" required class="input-field" autocomplete="one-time-code">
+            <p id="co-pin-aviso" class="text-xs text-slate-500 mt-1">Digite o PIN de 6 dígitos enviado para o telefone</p>
+          </div>
+          <div id="co-otp-timer" class="text-center text-xs otp-timer hidden">Tempo restante: <span id="timer-value">30</span>s</div>
+          <div id="co-err" class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 hidden"></div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="reenviarOtp()" class="btn-action btn-secondary text-xs flex-1">Reenviar PIN</button>
+            <button id="co-submit-btn" type="submit" class="btn-action btn-primary flex-1 py-2.5 font-medium">
+              <span id="co-submit-text">Confirmar Pagamento</span>
+              <span id="co-loading" class="hidden inline-flex items-center gap-2 py-1.5 px-3 rounded bg-white/20 text-white text-xs">
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Processando...
+              </span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div id="checkout-confirmation" class="glass-panel rounded-xl p-6 border border-white/[0.06] hidden">
+        <div class="text-5xl font-mono text-emerald-400 mb-2">✅</div>
+        <h3 class="text-2xl font-bold tracking-tick text-white mb-2">Pagamento Confirmado</h3>
+        <p id="co-resposta-mensagem" class="text-slate-400 mb-4">Sua transação foi processada com sucesso.</p>
+        <div class="bg-black/30 rounded-xl p-4 mt-4">
+          <p class="text-xs text-slate-400">Referência: <span id="co-referencia" class="font-mono text-emerald-300"></span></p>
+          <p class="text-xs text-slate-400">Valor: <span id="co-valor" class="font-mono text-emerald-300"></span></p>
+        </div>
+        <button onclick="goBackToProducts()" class="btn-action btn-primary w-full py-3 mt-4">Finalizar</button>
+      </div>
+    </main>
+
+    <footer class="mt-auto border-t border-white/[0.04] py-4 text-center text-xs text-slate-500">
+      GateDos 7 Secure Infrastructure &middot; Protocolo de Pagamentos
+    </footer>
+  </div>
+
+  <!-- MODAL: DETALHE DO PRODUTO NO CHECKOUT -->
+  <div id="detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" onclick="if(event.target===this)closeDetailModal()">
+    <div class="glass-panel modal-dialog w-full max-w-2xl rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto border border-white/10">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.06]">
+        <div>
+          <h3 class="text-base font-bold text-white tracking-tight" id="dm-title">Detalhe do Produto</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Métricas de conversão e parâmetros técnicos</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dm-stats" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6"></div>
+      <div class="mb-6">
+        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Configuração do Ativo</h4>
+        <div id="dm-config" class="glass-card rounded-xl p-4 space-y-2.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let TOKEN = localStorage.getItem('dp_token') || '';
+    let currentProduct = null;
+    let currentSale = null;
+    let otpTimer = null;
+    let timerSeconds = 30;
+
+    function toast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-500/30 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/30 text-rose-200',
+        info: 'bg-slate-900/90 border-slate-700 text-slate-200',
+      };
+      el.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-xs shadow-xl backdrop-blur-md transition-all duration-200 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => { el.classList.remove('opacity-0', 'translate-y-2'); });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 200);
+      }, 2600);
+    }
+
+    function formatarCurrency(valor) {
+      return parseFloat(valor || 0).toFixed(2);
+    }
+
+    // --- Funções de produto ---
+    async function loadProductDetails(pid) {
+      try {
+        const d = await fetch(API + '/api/produtos/' + pid, {
+          headers: { 'Authorization': 'Bearer ' + TOKEN }
+        });
+        if (!d.ok) throw new Error('Produto não encontrado');
+        currentProduct = await d.json();
+        renderProductDetail();
+        document.getElementById('product-detail-screen').classList.remove('hidden');
+        document.getElementById('checkout-screen').classList.add('hidden');
+      } catch (e) {
+        toast('Erro ao carregar produto.', 'error');
+        setTimeout(() => window.history.back(), 1500);
+      }
+    }
+
+    function renderProductDetail() {
+      const p = currentProduct;
+      document.getElementById('product-detail-nome').textContent = p.nome || 'Produto';
+      document.getElementById('product-detail-desc').textContent = p.descricao || 'Sem descrição';
+      document.getElementById('product-detail-preco').textContent = formatarCurrency(p.preco);
+      document.getElementById('product-detail-phone').textContent = p.dest_phone || 'Não informado';
+      
+      // Show product image or placeholder
+      const imgDiv = document.getElementById('product-detail-img');
+      if (p.foto) {
+        imgDiv.innerHTML = `<img src="${p.foto}" alt="${p.nome}" class="w-full h-full object-cover rounded-lg">`;
+      } else {
+        imgDiv.innerHTML = '<svg class="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-2.943L1 9a4 4 0 115.45-3.883l15 11a4 4 0 01-5.66 1.43l-3-9a4 4 0 115.29-3.65l6 12a4 4 0 01-3.27 1.312l-3.5 4.5z" /></svg>';
+      }
+    }
+
+    function goBackToProducts() {
+      document.getElementById('product-detail-screen').classList.add('hidden');
+      document.getElementById('checkout-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+      // Clear timer if running
+      if (otpTimer) clearInterval(otpTimer);
+      otpTimer = null;
+      timerSeconds = 30;
+    }
+
+    // --- Login ---
+    async function doLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err');
+      const btn = document.getElementById('login-btn');
+      err.classList.add('hidden');
+      btn.disabled = true; btn.classList.add('opacity-70');
+      try {
+        const r = await fetch(API + '/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+          body: JSON.stringify({ email, password: pass })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          TOKEN = d.token;
+          localStorage.setItem('dp_token', TOKEN);
+          document.getElementById('product-detail-screen').classList.add('hidden');
+          document.getElementById('login-screen').classList.add('hidden');
+          document.getElementById('dashboard').classList.add('hidden');
+          document.getElementById('checkout-screen').classList.add('hidden');
+          showCheckoutForProduct(currentProduct?.id);
+        } else {
+          err.textContent = d.message || 'Credenciais inválidas.';
+          err.classList.remove('hidden');
+        }
+      } catch (e) {
+        err.textContent = 'Erro de comunicação com o servidor.';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.classList.remove('opacity-70');
+      }
+    }
+
+    function doLogout() {
+      TOKEN = '';
+      localStorage.removeItem('dp_token');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('product-detail-screen').classList.add('hidden');
+      document.getElementById('checkout-screen').classList.add('hidden');
+      if (otpTimer) clearInterval(otpTimer);
+      otpTimer = null;
+      timerSeconds = 30;
+    }
+
+    // --- Checkout ---
+    async function showCheckoutForProduct(pid) {
+      try {
+        const d = await fetch(API + '/api/produtos/' + pid, {
+          headers: { 'Authorization': 'Bearer ' + TOKEN }
+        });
+        currentProduct = await d.json();
+        currentSale = null;
+        renderProductDetail();
+        document.getElementById('product-detail-screen').classList.add('hidden');
+        document.getElementById('checkout-screen').classList.remove('hidden');
+        renderCheckoutForm();
+      } catch (e) {
+        toast('Erro ao carregar produto para checkout.', 'error');
+      }
+    }
+
+    function renderCheckoutForm() {
+      const p = currentProduct;
+      document.getElementById('co-produto-id').value = p.id;
+      document.getElementById('co-produto-nome').textContent = p.nome || 'Produto';
+      document.getElementById('co-produto-desc').textContent = p.descricao || 'Sem descrição';
+      document.getElementById('co-produto-preco').textContent = 'MZN ' + formatarCurrency(p.preco);
+      document.getElementById('co-produto-phone').textContent = p.dest_phone || '258870793069';
+      
+      // Show checkout form, hide confirmation
+      document.getElementById('checkout-form-section').classList.remove('hidden');
+      document.getElementById('checkout-confirmation').classList.add('hidden');
+      document.getElementById('checkout-form').reset();
+      
+      // Start OTP timer
+      startOtpTimer();
+    }
+
+    function startOtpTimer() {
+      // Clear any existing timer
+      if (otpTimer) clearInterval(otpTimer);
+      timerSeconds = 30;
+      document.getElementById('co-otp-timer').classList.remove('hidden');
+      document.getElementById('timer-value').textContent = timerSeconds;
+      
+      otpTimer = setInterval(() => {
+        timerSeconds--;
+        document.getElementById('timer-value').textContent = timerSeconds;
+        if (timerSeconds <= 0) {
+          clearInterval(otpTimer);
+          otpTimer = null;
+          document.getElementById('co-otp-timer').classList.add('hidden');
+          document.getElementById('co-submit-btn').textContent = 'Confirmar Pagamento';
+          toast('Tempo expirado. Solicite um novo PIN.', 'error');
+        }
+      }, 1000);
+    }
+
+    async function handleCheckout(event) {
+      event.preventDefault();
+      const phone = document.getElementById('co-phone').value.trim();
+      const pin = document.getElementById('co-pin').value.trim();
+      const submitBtn = document.getElementById('co-submit-btn');
+      const loadingSpan = document.getElementById('co-loading');
+      const submitText = document.getElementById('co-submit-text');
+      const err = document.getElementById('co-err');
+
+      if (!phone || !pin) {
+        err.textContent = 'Preencha telefone e PIN.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      loadingSpan.classList.remove('hidden');
+      submitText.classList.add('hidden');
+      err.classList.add('hidden');
+
+      try {
+        // Step 1: Start checkout
+        const r = await fetch(API + '/api/checkout/' + document.getElementById('co-produto-id').value, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+          body: JSON.stringify({ phone, pin })
+        });
+        const d = await r.json();
+
+        if (d.id) {
+          // Store sale ID and show timer
+          document.getElementById('co-venda-id').value = d.id;
+          
+          // Start/reset timer
+          startOtpTimer();
+          
+          // Show confirmation area with OTP info
+          document.getElementById('checkout-form-section').classList.add('hidden');
+          document.getElementById('checkout-confirmation').classList.remove('hidden');
+          document.getElementById('co-referencia').textContent = d.trans_ref || 'N/A';
+          document.getElementById('co-valor').textContent = 'MZN ' + formatarCurrency(d.amount);
+          toast('Pagamento iniciado. Verifique o PIN enviado.', 'success');
+        } else {
+          throw new Error(d.message || 'Erro desconhecido');
+        }
+      } catch (e) {
+        submitBtn.disabled = false;
+        loadingSpan.classList.add('hidden');
+        submitText.classList.remove('hidden');
+        err.textContent = e.message || 'Erro de comunicação.';
+        err.classList.remove('hidden');
+        toast('Falha ao iniciar pagamento.', 'error');
+      }
+    }
+
+    async function confirmarPagamento() {
+      const vid = document.getElementById('co-venda-id').value;
+      const otp = document.getElementById('co-pin').value.trim();
+      const err = document.getElementById('co-err');
+
+      if (!otp) {
+        err.textContent = 'Digite o OTP/PIN.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const r = await fetch(API + '/api/checkout/vendas/' + vid + '/confirmar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+          body: JSON.stringify({ otp: otp })
+        });
+        const d = await r.json();
+
+        if (d.ok) {
+          toast('Pagamento confirmado com sucesso!', 'success');
+          document.getElementById('co-resposta-mensagem').textContent = d.message || 'Transação aprovada';
+          document.getElementById('co-referencia').textContent = d.trans_ref || 'N/A';
+          document.getElementById('co-valor').textContent = 'MZN ' + formatarCurrency(d.amount);
+          // Hide timer
+          if (otpTimer) clearInterval(otpTimer);
+          otpTimer = null;
+        } else {
+          err.textContent = d.message || 'Código inválido.';
+          err.classList.remove('hidden');
+          // Reset OTP
+          startOtpTimer();
+        }
+      } catch (e) {
+        err.textContent = 'Erro de comunicação.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function reenviarOtp() {
+      const vid = document.getElementById('co-venda-id').value;
+      if (!vid) return;
+      fetch(API + '/api/checkout/vendas/' + vid + '/reenviar-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN }
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          toast('Novo PIN enviado.', 'success');
+          startOtpTimer();
+        } else {
+          toast('Falha ao reenviar PIN.', 'error');
+        }
+      })
+      .catch(e => toast('Erro de comunicação.', 'error'));
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedToken = localStorage.getItem('dp_token') || '';
+      if (savedToken) {
+        TOKEN = savedToken;
+        // Try to load product from URL or default
+        const urlParams = new URLSearchParams(window.location.search);
+        const pid = urlParams.get('pid');
+        if (pid) {
+          loadProductDetails(pid);
+        } else {
+          // Default to demo product
+          loadProductDetails('demo');
+        }
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+      }
+    });
+  </script>
+</html>

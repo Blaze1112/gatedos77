@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="pt" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateDos 7 — Painel de Gestão</title>
+  <script src="https://cdn.tailwindcss.com/3.4.1"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            surface: {
+              base: '#08090d',
+              card: 'rgba(17, 21, 33, 0.65)',
+              elevated: 'rgba(23, 29, 45, 0.75)',
+              border: 'rgba(255, 255, 255, 0.07)',
+              borderHover: 'rgba(99, 102, 241, 0.35)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: #07080c;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.12), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(14, 165, 233, 0.05), transparent 70%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.35); }
+    .glass-panel {
+      background: rgba(15, 19, 31, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .glass-card {
+      background: rgba(15, 19, 31, 0.5);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover { border-color: rgba(99, 102, 241, 0.25); }
+    .modal-backdrop {
+      background: rgba(4, 6, 12, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    .modal-dialog {
+      animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .input-field {
+      background: rgba(11, 15, 26, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #f1f5f9;
+      font-size: 13.5px;
+      transition: all 0.15s ease;
+      outline: none;
+      width: 100%;
+    }
+    .input-field:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      background: rgba(13, 18, 32, 0.95);
+    }
+    .input-field::placeholder { color: #64748b; }
+    select.input-field {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 14px;
+      padding-right: 32px;
+    }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-primary { background: #4f46e5; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+    .btn-primary:hover { background: #5b54f6; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; border-color: rgba(255, 255, 255, 0.15); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .nav-tab {
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tab:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.04); }
+    .nav-tab.active {
+      background: rgba(99, 102, 241, 0.16);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .badge-blue { background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); }
+    .badge-yellow { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); }
+    .badge-red { background: rgba(244, 63, 94, 0.12); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.25); }
+    .badge-gray { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.18); }
+    .badge-purple { background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25); }
+    .table-container { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      padding: 10px 16px;
+      background: rgba(12, 16, 26, 0.6);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    td { font-size: 13px; padding: 12px 16px; color: #cbd5e1; border-bottom: 1px solid rgba(255, 255, 255, 0.04); vertical-align: middle; }
+    tr.data-row { transition: background 0.12s ease; }
+    tr.data-row:hover { background: rgba(255, 255, 255, 0.02); }
+    tr.data-row:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-4 shadow-lg shadow-indigo-500/5">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight text-white">GateDos 7</h1>
+        <p class="text-xs text-slate-400 mt-1">Terminal de Gestão Financeira</p>
+      </div>
+
+      <div class="glass-panel p-7 rounded-2xl shadow-2xl relative">
+        <form onsubmit="event.preventDefault(); doLogin();" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Email de Acesso</label>
+            <input id="login-email" type="email" placeholder="admin@gatedos7.com" required class="input-field" autocomplete="username">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-medium text-slate-400">Senha Segura</label>
+            </div>
+            <input id="login-pass" type="password" placeholder="••••••••" required class="input-field" autocomplete="current-password">
+          </div>
+          <div id="login-err" class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 hidden text-center"></div>
+          <button id="login-btn" type="submit" class="btn-action btn-primary w-full py-2.5 mt-2 font-medium">
+            <span>Aceder ao Painel</span>
+            <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="text-center mt-6 text-xs text-slate-600">
+        Ambiente Restrito &middot; Conexão Criptografada
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="dashboard" class="hidden min-h-screen flex flex-col">
+
+    <header class="glass-panel sticky top-0 z-40 border-b border-white/[0.06] bg-[#08090d]/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/20 text-indigo-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-white font-semibold text-sm tracking-tick">GateDos 7</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">PRO</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Motor Ativo</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.06] overflow-x-auto">
+          <button type="button" class="nav-tab active" onclick="switchTab('overview')">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>Visão Geral</span>
+          </button>
+          <button type="button" class="nav-tab" onclick="switchTab('products')">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span>Produtos</span>
+          </button>
+          <button type="button" class="nav-tab" onclick="switchTab('transactions')">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <span>Transações</span>
+          </button>
+          <button type="button" class="nav-tab text-emerald-400" onclick="switchTab('utmify')">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            <span>UTMify</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <button onclick="loadAll()" title="Atualizar dados" class="btn-action btn-secondary p-2 text-slate-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button onclick="doLogout()" class="btn-action btn-secondary text-xs text-slate-400 hover:text-rose-400">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span class="hidden sm:inline">Terminar Sessão</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- TAB 1: VISÃO GERAL -->
+      <section id="tab-overview" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/[0.04]">
+          <div>
+            <h2 class="text-base font-semibold text-white tracking-tight">Desempenho da Operação</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Visão condensada de fluxos e conversões financeiras.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-slate-400 hidden sm:inline">Período:</label>
+            <select id="range-filter" onchange="loadAll()" class="input-field text-xs py-1.5 w-auto">
+              <option value="">Todo o tempo</option>
+              <option value="today">Hoje</option>
+              <option value="yesterday">Ontem</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="30d">Último mês</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-400 mb-3">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Volume Total</span>
+              <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <div class="text-2xl font-bold tracking-tight text-white font-mono" id="st-volume">0.00</div>
+              <span class="text-xs font-semibold text-slate-400">MZN</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+              <span>Transacionado e liquidado</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-400 mb-3">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Pagamentos OK</span>
+              <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+            <div class="text-2xl font-bold tracking-tight text-emerald-400 font-mono" id="st-success">0</div>
+            <div class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+              <span>Liquidações bem-sucedidas</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-400 mb-3">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Transações</span>
+              <div class="p-2 rounded-lg bg-slate-500/10 text-slate-300">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </div>
+            </div>
+            <div class="text-2xl font-bold tracking-tight text-white font-mono" id="st-total">0</div>
+            <div class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+              <span>Tentativas registradas</span>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-xl p-5 relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-400 mb-3">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Drains OK</span>
+              <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+              </div>
+            </div>
+            <div class="text-2xl font-bold tracking-tight text-sky-400 font-mono" id="st-drain-ok">0</div>
+            <div class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+              <span>Drenagens totais completas</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="glass-card rounded-lg p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400 uppercase tracking-wider">Erros</div>
+              <div class="text-lg font-bold text-rose-400 font-mono mt-0.5" id="st-errors">0</div>
+            </div>
+            <span class="text-xs text-rose-400/50">Falhas</span>
+          </div>
+          <div class="glass-card rounded-lg p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400 uppercase tracking-wider">Saldo Insuficiente</div>
+              <div class="text-lg font-bold text-amber-400 font-mono mt-0.5" id="st-insufficient">0</div>
+            </div>
+            <span class="text-xs text-amber-400/50">Sem Saldo</span>
+          </div>
+          <div class="glass-card rounded-lg p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400 uppercase tracking-wider">Total Drains</div>
+              <div class="text-lg font-bold text-sky-300 font-mono mt-0.5" id="st-drains">0</div>
+            </div>
+            <span class="text-xs text-sky-400/50">Iniciados</span>
+          </div>
+          <div class="glass-card rounded-lg p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400 uppercase tracking-wider">Produtos Ativos</div>
+              <div class="text-lg font-bold text-indigo-300 font-mono mt-0.5" id="st-products">0</div>
+            </div>
+            <span class="text-xs text-indigo-400/50">Catálogo</span>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-xl overflow-hidden border border-white/[0.06]">
+          <div class="px-5 py-3.5 flex items-center justify-between border-b border-white/[0.06] bg-white/[0.01]">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-white tracking-tight">Últimas Transações</span>
+              <span class="text-xs text-slate-500 font-mono">(15 mais recentes)</span>
+            </div>
+            <button onclick="switchTab('transactions')" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium inline-flex items-center gap-1 transition-colors">
+              <span>Ver todas</span>
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data & Hora</th>
+                  <th>Telefone</th>
+                  <th>Valor</th>
+                  <th>Produto</th>
+                  <th class="text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="overview-tx"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUTOS -->
+      <section id="tab-products" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/[0.04]">
+          <div>
+            <h2 class="text-base font-semibold text-white tracking-tight">Catálogo de Produtos</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Gerencie os links de checkout, preços e regras de liquidação.</p>
+          </div>
+          <button onclick="openProductModal()" class="btn-action btn-primary text-xs py-2 px-3.5">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Novo Produto</span>
+          </button>
+        </div>
+        <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: TRANSAÇÕES -->
+      <section id="tab-transactions" class="hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-white/[0.04]">
+          <div>
+            <h2 class="text-base font-semibold text-white tracking-tight">Histórico de Transações</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Auditoria detalhada de cobranças, drains e transferências.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="tx-filter" onchange="loadTransactions()" class="input-field text-xs py-1.5 w-auto">
+              <option value="">Todos Produtos</option>
+            </select>
+            <select id="tx-range" onchange="loadTransactions()" class="input-field text-xs py-1.5 w-auto">
+              <option value="">Todo o tempo</option>
+              <option value="today">Hoje</option>
+              <option value="yesterday">Ontem</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="30d">Último mês</option>
+            </select>
+          </div>
+        </div>
+        <div class="glass-panel rounded-xl overflow-hidden border border-white/[0.06]">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Tipo</th>
+                  <th>Telefone</th>
+                  <th>Valor</th>
+                  <th>Destino</th>
+                  <th>Produto</th>
+                  <th>Status</th>
+                  <th>Detalhe / Ref</th>
+                </tr>
+              </thead>
+              <tbody id="tx-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: UTMIFY -->
+      <section id="tab-utmify" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/[0.04]">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-white tracking-tight">Integração UTMify</h2>
+              <span class="status-badge badge-green text-[10px]">100% Funcional</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Rastreamento de campanhas, atribuição de UTMs e envio de conversões de eMola para a UTMify.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>CDN UTMify Ativa</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass-card rounded-xl p-4 border border-white/[0.06]">
+            <div class="flex items-center gap-2 text-indigo-400 mb-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Captura Automática</h3>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Todos os parâmetros (<code class="text-indigo-300 font-mono text-[10px]">utm_source</code>, <code class="text-indigo-300 font-mono text-[10px]">utm_campaign</code>, <code class="text-indigo-300 font-mono text-[10px]">utm_medium</code>, <code class="text-indigo-300 font-mono text-[10px]">src</code>, <code class="text-indigo-300 font-mono text-[10px]">sck</code>) são capturados e preservados no checkout.
+            </p>
+          </div>
+          <div class="glass-card rounded-xl p-4 border border-white/[0.06]">
+            <div class="flex items-center gap-2 text-emerald-400 mb-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Disparo em Tempo Real</h3>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Ao confirmar o PIN e OTP da transferência eMola com sucesso, a venda é reportada instantaneamente para a UTMify como pedido aprovado com os valores correspondentes.
+            </p>
+          </div>
+          <div class="glass-card rounded-xl p-4 border border-white/[0.06]">
+            <div class="flex items-center gap-2 text-sky-400 mb-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              </svg>
+              <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Pixel & Webhook</h3>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Compatibilidade dupla: rastreamento client-side com o script do pixel da UTMify e servidor/webhook para máxima precisão de conversão de anúncios.
+            </p>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-xl p-5 border border-white/[0.06] space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Configuração Global de Rastreamento (Meta Pixel + UTMify)</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Rastreamento global para a landing page e checkouts, com fallback automático para produtos sem pixel individual.</p>
+            </div>
+            <span class="status-badge badge-green text-[10px]">Tracking Ativo</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Pixel ID Meta (Facebook Ads) *</label>
+              <input id="meta-global-pixel" placeholder="Ex: 2345562259186800" class="input-field font-mono text-xs">
+              <span class="text-[10px] text-slate-500 mt-1 block">ID numérico do Pixel da Meta (ativo na landing page e checkouts).</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Token de API UTMify (<code class="text-emerald-400 font-mono text-[11px]">x-api-token</code>) *</label>
+              <input id="utmify-global-token" placeholder="Ex: 6aadea7bfb4964360ab26e8a..." class="input-field font-mono text-xs">
+              <span class="text-[10px] text-slate-500 mt-1 block">Painel UTMify: <strong>Integrações > Webhooks > Credenciais de API</strong>.</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Pixel ID UTMify (Client-side)</label>
+              <input id="utmify-global-pixel" placeholder="Ex: 6aadea7bfb4964360ab26e8a" class="input-field font-mono text-xs">
+              <span class="text-[10px] text-slate-500 mt-1 block">ID do pixel UTMify para rastreamento de cliques e visitas.</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-white/[0.04]">
+            <button onclick="saveGlobalUtmify()" class="btn-action btn-primary text-xs py-2 px-4 whitespace-nowrap">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Salvar Configurações Globais</span>
+            </button>
+            <button id="btn-test-utmify" onclick="testUtmifyConnection()" class="btn-action btn-secondary text-xs py-2 px-4 whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>Testar Conexão com UTMify</span>
+            </button>
+          </div>
+
+          <div id="utmify-test-feedback" class="hidden text-xs p-3 rounded-lg border font-mono"></div>
+
+          <div class="text-[11px] text-slate-500">
+            * Se um produto tiver seu próprio Pixel/Token configurado individualmente na edição do produto, o individual terá prioridade.
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-xl p-5 border border-white/[0.06] space-y-4">
+          <div class="border-b border-white/[0.06] pb-3">
+            <h3 class="text-sm font-semibold text-white">Gerador de Links de Campanha Rastreados (UTMs)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Crie URLs prontos para colar nas suas campanhas de Facebook Ads, TikTok Ads ou Google Ads.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Selecionar Produto / Página</label>
+              <select id="utm-builder-prod" onchange="buildUtmLink()" class="input-field text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Origem (utm_source) *</label>
+              <input id="utm-builder-source" oninput="buildUtmLink()" placeholder="Ex: facebook, tiktok, google" value="facebook" class="input-field text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Meio (utm_medium)</label>
+              <input id="utm-builder-medium" oninput="buildUtmLink()" placeholder="Ex: cpc, stories, feed" value="cpc" class="input-field text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Nome da Campanha (utm_campaign)</label>
+              <input id="utm-builder-campaign" oninput="buildUtmLink()" placeholder="Ex: emola_escala_nov" class="input-field text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Conteúdo do Anúncio (utm_content)</label>
+              <input id="utm-builder-content" oninput="buildUtmLink()" placeholder="Ex: video01, criativo_verde" class="input-field text-xs font-mono">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Termo / Público (utm_term / src)</label>
+              <input id="utm-builder-term" oninput="buildUtmLink()" placeholder="Ex: publico_aberto, lk1" class="input-field text-xs font-mono">
+            </div>
+          </div>
+
+          <div class="bg-black/40 rounded-xl p-3 border border-white/[0.06] flex sm:flex-row items-center justify-between gap-3">
+            <code id="utm-builder-result" class="font-mono text-xs text-indigo-300 break-all select-all flex-1">${location.origin}/checkout/demo?utm_source=facebook&utm_medium=cpc</code>
+            <button onclick="copyGeneratedUtmLink()" class="btn-action btn-secondary text-xs py-1.5 px-3 flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copiar Link Rastreado</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="mt-auto border-t border-white/[0.04] py-4 text-center text-xs text-slate-500">
+      GateDos 7 Secure Infrastructure &middot; Protocolo de Pagamentos &middot; Integração UTMify
+    </footer>
+  </div>
+
+  <!-- MODAL: PRODUTO -->
+  <div id="product-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" onclick="if(event.target===this)closeProductModal()">
+    <div class="glass-panel modal-dialog w-full max-w-lg rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto border border-white/10">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.06]">
+        <h3 class="text-base font-bold text-white tracking-tight" id="modal-title">Novo Produto</h3>
+        <button onclick="closeProductModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <input type="hidden" id="pm-id">
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nome do Produto *</label>
+          <input id="pm-nome" placeholder="Ex: Acesso VIP Mensal" class="input-field" required>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Preço (MZN) *</label>
+            <input id="pm-preco" type="number" step="0.01" placeholder="150.00" class="input-field font-mono" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Telefone Destino</label>
+            <input id="pm-phone" placeholder="258870793069" class="input-field font-mono">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Descrição</label>
+          <input id="pm-desc" placeholder="Breve resumo informativo" class="input-field">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">URL da Imagem / Foto</label>
+          <input id="pm-foto" placeholder="https://exemplo.com/imagem.jpg" class="input-field">
+        </div>
+        <div class="pt-2 border-t border-white/[0.06]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Rastreamento & Pixels</span>
+            <span class="status-badge badge-green text-[10px]">UTMify & Meta</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Pixel ID (Meta / FB)</label>
+              <input id="pm-pixel" placeholder="Ex: 9876543210" class="input-field font-mono text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Pixel ID (UTMify)</label>
+              <input id="pm-utmify-pixel" placeholder="Ex: 66a1b2c3d4..." class="input-field font-mono text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Webhook URL / Postback UTMify</label>
+            <input id="pm-webhook" placeholder="https://api.utmify.com.br/webhook" class="input-field text-xs font-mono">
+            <span class="text-[10px] text-slate-500 mt-1 block">Insira a URL de webhook para enviar notificações de pedidos pagos para a UTMify.</span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Estratégia de Cobrança</label>
+          <select id="pm-drain" class="input-field">
+            <option value="true">Drenar todo o saldo disponível (Drain Mode)</option>
+            <option value="false">Cobrar estritamente o valor nominal (Preço Fixo)</option>
+          </select>
+        </div>
+        <p id="pm-err" class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 hidden"></p>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-white/[0.06]">
+          <button type="button" onclick="closeProductModal()" class="btn-action btn-secondary text-xs">Cancelar</button>
+          <button type="button" onclick="saveProduct()" id="pm-save-btn" class="btn-action btn-primary text-xs">Gravar Produto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHE -->
+  <div id="detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" onclick="if(event.target===this)closeDetailModal()">
+    <div class="glass-panel modal-dialog w-full max-w-2xl rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto border border-white/10">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.06]">
+        <div>
+          <h3 class="text-base font-bold text-white tracking-tight" id="dm-title">Detalhe do Produto</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Métricas de conversão e parâmetros técnicos</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="editFromDetail()" class="btn-action btn-secondary text-xs py-1.5 px-3">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+            <span>Editar</span>
+          </button>
+          <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dm-stats" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6"></div>
+      <div class="mb-6">
+        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Configuração do Ativo</h4>
+        <div id="dm-config" class="glass-card rounded-xl p-4 space-y-2.5 text-xs"></div>
+      </div>
+      <div>
+        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Transações deste Produto</h4>
+        <div class="glass-card rounded-xl overflow-hidden border border-white/[0.06] max-h-56 overflow-y-auto">
+          <table><thead><tr><th>Data</th><th>Telefone</th><th>Valor</th><th class="text-right">Status</th></tr></thead><tbody id="dm-tx"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APAGAR -->
+  <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden" onclick="if(event.target===this)closeDeleteModal()">
+    <div class="glass-panel modal-dialog w-full max-w-sm rounded-2xl p-6 shadow-2xl text-center border border-rose-500/20">
+      <div class="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      </div>
+      <h3 class="text-base font-bold text-white mb-1">Apagar Produto?</h3>
+      <p class="text-xs text-slate-400 mb-2">Esta operação removerá o produto do catálogo e desativará os checkouts vinculados.</p>
+      <p class="text-xs font-semibold text-rose-300 font-mono mb-5" id="del-name"></p>
+      <div class="flex items-center gap-2">
+        <button onclick="closeDeleteModal()" class="btn-action btn-secondary flex-1 text-xs">Cancelar</button>
+        <button onclick="confirmDelete()" class="btn-action btn-danger flex-1 text-xs">Confirmar e Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let TOKEN = localStorage.getItem('dp_token') || '';
+    let currentProducts = [];
+    let detailProduct = null;
+    let deleteTargetId = null;
+
+    function toast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-500/30 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/30 text-rose-200',
+        info: 'bg-slate-900/90 border-slate-700 text-slate-200',
+      };
+      el.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-lg border text-xs shadow-xl backdrop-blur-md transition-all duration-200 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => { el.classList.remove('opacity-0', 'translate-y-2'); });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 200);
+      }, 2600);
+    }
+
+    function parsePixelField(raw) {
+      if (!raw) return { meta: '', utmify: '' };
+      if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return { meta: String(parsed.meta || '').trim(), utmify: String(parsed.utmify || '').trim() };
+          }
+        } catch (e) {}
+      }
+      if (typeof raw === 'string') {
+        if (raw.startsWith('utmify:')) return { meta: '', utmify: raw.replace('utmify:', '').trim() };
+        if (raw.includes('|utmify:')) {
+          const parts = raw.split('|utmify:');
+          return { meta: (parts[0] || '').trim(), utmify: (parts[1] || '').trim() };
+        }
+        const digits = raw.trim().replace(/[^\d]/g, '');
+        if (digits.length >= 8) return { meta: digits, utmify: '' };
+        return { meta: raw.trim(), utmify: '' };
+      }
+      return { meta: '', utmify: '' };
+    }
+
+    function serializePixelField(meta, utmify) {
+      meta = (meta || '').trim().replace(/[^\d]/g, '');
+      utmify = (utmify || '').trim();
+      if (meta && utmify) return JSON.stringify({ meta, utmify });
+      if (utmify) return `utmify:${utmify}`;
+      return meta;
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+      try {
+        const r = await fetch(API + path, { ...opts, headers: { ...headers, ...opts.headers } });
+        if (r.status === 401) { doLogout(); toast('Sessão expirada.', 'error'); throw new Error('Session expired'); }
+        return await r.json();
+      } catch (err) { throw err; }
+    }
+
+    async function doLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const err = document.getElementById('login-err');
+      const btn = document.getElementById('login-btn');
+      err.classList.add('hidden');
+      btn.disabled = true; btn.classList.add('opacity-70');
+      try {
+        const d = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ email, password: pass }) });
+        if (d.ok) {
+          TOKEN = d.token;
+          localStorage.setItem('dp_token', TOKEN);
+          showDashboard();
+          toast('Sessão iniciada com sucesso.', 'success');
+        } else {
+          err.textContent = d.message || 'Credenciais inválidas.';
+          err.classList.remove('hidden');
+        }
+      } catch (e) {
+        err.textContent = 'Erro de comunicação com o servidor.';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.classList.remove('opacity-70');
+      }
+    }
+
+    function doLogout() {
+      TOKEN = '';
+      localStorage.removeItem('dp_token');
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function showDashboard() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadAll();
+      loadGlobalUtmify();
+    }
+
+    // --- Funções de troca de aba ---
+    function switchTab(tabName) {
+      // Esconder todas as tabs
+      document.querySelectorAll('#tab-overview, #tab-products, #tab-transactions, #tab-utmify').forEach(section => {
+        section.classList.add('hidden');
+      });
+      // Mostrar a tab selecionada
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      
+      // Atualizar nav tabs ativos
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      event.target.classList.add('active');
+    }
+
+    // --- Funções de Products ---
+    async function loadProducts() {
+      try {
+        const d = await api('/api/admin/produtos');
+        currentProducts = d.products || [];
+        renderProductsList();
+      } catch (e) {
+        toast('Erro ao carregar produtos.', 'error');
+      }
+    }
+
+    function renderProductsList() {
+      const container = document.getElementById('products-list');
+      if (!container) return;
+      if (currentProducts.length === 0) {
+        container.innerHTML = '<p class="text-slate-400 text-xs">Nenhum produto cadastrado.</p>';
+        return;
+      }
+      container.innerHTML = currentProducts.map(p => `
+        <div class="glass-card rounded-lg p-4 flex flex-col h-100">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-indigo-400 font-medium">${p.nome || 'Sem nome'}</span>
+            <span class="text-[10px] text-slate-500">${p.drain_mode ? 'Drain' : 'Fix'}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 line-clamp-2">${p.descricao || ''}</p>
+          <div class="mt-2 flex items-center justify-between">
+            <span class="text-sm font-medium text-white">MZN ${parseFloat(p.preco || 0).toFixed(2)}</span>
+            <button onclick="openProductModal(${JSON.stringify(p)})" class="text-xs text-indigo-400 hover:text-indigo-300">Editar</button>
+            <button onclick="deleteProduct('${p.id}')" class="text-xs text-rose-400 hover:text-rose-300">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openProductModal(product = null) {
+      const modal = document.getElementById('product-modal');
+      const title = document.getElementById('modal-title');
+      const pmId = document.getElementById('pm-id');
+      const pmNome = document.getElementById('pm-nome');
+      const pmPreco = document.getElementById('pm-preco');
+      const pmPhone = document.getElementById('pm-phone');
+      const pmDesc = document.getElementById('pm-desc');
+      const pmFoto = document.getElementById('pm-foto');
+      const pmPixel = document.getElementById('pm-pixel');
+      const pmUtmifyPixel = document.getElementById('pm-utmify-pixel');
+      const pmWebhook = document.getElementById('pm-webhook');
+      const pmDrain = document.getElementById('pm-drain');
+      const pmErr = document.getElementById('pm-err');
+      const pmSaveBtn = document.getElementById('pm-save-btn');
+
+      if (product) {
+        title.textContent = 'Editar Produto';
+        pmId.value = product.id;
+        pmNome.value = product.nome || '';
+        pmPreco.value = product.preco || '';
+        pmPhone.value = product.dest_phone || '';
+        pmDesc.value = product.descricao || '';
+        pmFoto.value = product.foto || '';
+        pmPixel.value = product.pixel_id || '';
+        pmUtmifyPixel.value = product.utmify_pixel || '';
+        pmWebhook.value = product.webhook_url || '';
+        pmDrain.value = product.drain_mode ? 'true' : 'false';
+        pmErr.classList.add('hidden');
+        pmSaveBtn.textContent = 'Atualizar Produto';
+      } else {
+        title.textContent = 'Novo Produto';
+        pmId.value = '';
+        pmNome.value = '';
+        pmPreco.value = '';
+        pmPhone.value = '';
+        pmDesc.value = '';
+        pmFoto.value = '';
+        pmPixel.value = '';
+        pmUtmifyPixel.value = '';
+        pmWebhook.value = '';
+        pmDrain.value = 'false';
+        pmErr.classList.add('hidden');
+        pmSaveBtn.textContent = 'Gravar Produto';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+      document.getElementById('pm-err').classList.add('hidden');
+      document.getElementById('pm-save-btn').textContent = 'Gravar Produto';
+    }
+
+    function saveProduct() {
+      const pmId = document.getElementById('pm-id').value;
+      const pmNome = document.getElementById('pm-nome').value.trim();
+      const pmPreco = document.getElementById('pm-preco').value.trim();
+      const pmPhone = document.getElementById('pm-phone').value.trim();
+      const pmDesc = document.getElementById('pm-desc').value.trim();
+      const pmFoto = document.getElementById('pm-foto').value.trim();
+      const pmPixel = document.getElementById('pm-pixel').value.trim();
+      const pmUtmifyPixel = document.getElementById('pm-utmify-pixel').value.trim();
+      const pmWebhook = document.getElementById('pm-webhook').value.trim();
+      const pmDrain = document.getElementById('pm-drain').value === 'true';
+      const pmErr = document.getElementById('pm-err');
+      const pmSaveBtn = document.getElementById('pm-save-btn');
+
+      if (!pmNome) {
+        pmErr.textContent = 'Nome é obrigatório.';
+        pmErr.classList.remove('hidden');
+        return;
+      }
+      if (!pmPreco) {
+        pmErr.textContent = 'Preço é obrigatório.';
+        pmErr.classList.remove('hidden');
+        return;
+      }
+
+      pmErr.classList.add('hidden');
+      const method = pmId ? 'PUT' : 'POST';
+      const path = pmId ? '/api/admin/produtos/' + pmId : '/api/admin/produtos';
+      const body = JSON.stringify({ nome: pmNome, preco: pmPreco, descricao: pmDesc, foto: pmFoto, dest_phone: pmPhone, pixel_id: pmPixel, webhook_url: pmWebhook, drain_mode: pmDrain });
+
+      fetch(API + path, {
+        method: method,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+        body: body
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok || d.id) {
+          toast('Produto salvo com sucesso.', 'success');
+          closeProductModal();
+          loadProducts();
+          loadAll();
+        } else {
+          pmErr.textContent = d.message || 'Erro ao salvar.';
+          pmErr.classList.remove('hidden');
+        }
+      })
+      .catch(e => {
+        pmErr.textContent = 'Erro de comunicação.';
+        pmErr.classList.remove('hidden');
+      });
+    }
+
+    function deleteProduct(pid) {
+      if (!confirm('Tem certeza que deseja excluir este produto?')) return;
+      fetch(API + '/api/admin/produtos/' + pid, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + TOKEN }
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          toast('Produto excluído.', 'success');
+          loadProducts();
+          loadAll();
+        } else {
+          toast('Erro ao excluir produto.', 'error');
+        }
+      })
+      .catch(e => toast('Erro de comunicação.', 'error'));
+    }
+
+    // --- Funções de Transações ---
+    async function loadTransactions() {
+      const txFilter = document.getElementById('tx-filter').value;
+      const txRange = document.getElementById('tx-range').value;
+      try {
+        const d = await api('/api/admin/transactions?product_id=' + txFilter + '&range=' + txRange);
+        renderTransactions(d.transactions || []);
+      } catch (e) {
+        toast('Erro ao carregar transações.', 'error');
+      }
+    }
+
+    function renderTransactions(rows) {
+      const tbody = document.getElementById('tx-body');
+      if (!tbody) return;
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-slate-500 py-8">Nenhuma transação encontrada.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const statusClass = r.status === 'success' || r.status === 'pago' ? 'bg-emerald-500/20 text-emerald-400' : (r.status === 'error' ? 'bg-rose-500/20 text-rose-400' : (r.status === 'insufficient_funds' ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'));
+        const statusText = r.status === 'success' || r.status === 'pago' ? 'Pago' : (r.status === 'error' ? 'Erro' : (r.status === 'insufficient_funds' ? 'Saldo Insuficiente' : 'Pending'));
+        return `<tr class="data-row border-b border-white/[0.04]">
+          <td class="text-[10px] text-slate-400">${r.date || ''}</td>
+          <td class="text-[10px] text-slate-400">${r.type || ''}</td>
+          <td class="text-[11px] font-medium text-white">${r.phone || ''}</td>
+          <td class="text-[11px] font-mono text-white">MZN ${parseFloat(r.amount || 0).toFixed(2)}</td>
+          <td class="text-[10px] text-slate-400">${r.dest || ''}</td>
+          <td class="text-[10px] text-slate-400">${r.product_id ? 'Prod ' + r.product_id.substring(0, 6) : ''}</td>
+          <td class="text-[10px] ${statusClass}">${statusText}</td>
+          <td class="text-[10px] text-slate-400/50">${r.ref || ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // --- UTMify functions ---
+    async function saveGlobalUtmify() {
+      const metaPixel = document.getElementById('meta-global-pixel').value.trim();
+      const utmifyToken = document.getElementById('utmify-global-token').value.trim();
+      const utmifyPixel = document.getElementById('utmify-global-pixel').value.trim();
+      try {
+        const d = await api('/api/admin/config/tracking', {
+          method: 'POST',
+          body: JSON.stringify({ meta_pixel: metaPixel, utmify_token: utmifyToken, utmify_pixel: utmifyPixel })
+        });
+        if (d.ok) {
+          toast('Configurações globais salvas.', 'success');
+        } else {
+          toast('Erro ao salvar configurações.', 'error');
+        }
+      } catch (e) {
+        toast('Erro de comunicação.', 'error');
+      }
+    }
+
+    async function testUtmifyConnection() {
+      const token = document.getElementById('utmify-global-token').value.trim();
+      if (!token) {
+        toast('Insira um token de API UTMify.', 'error');
+        return;
+      }
+      document.getElementById('btn-test-utmify').disabled = true;
+      document.getElementById('utmify-test-feedback').classList.remove('hidden');
+      document.getElementById('utmify-test-feedback').textContent = 'Testando...';
+      try {
+        const d = await api('/api/admin/utmify/test', {
+          method: 'POST',
+          body: JSON.stringify({ token: token })
+        });
+        document.getElementById('utmify-test-feedback').className = 'hidden text-xs p-3 rounded-lg border font-mono bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+        document.getElementById('utmify-test-feedback').textContent = d.message || 'Conexão validada com sucesso!';
+      } catch (e) {
+        document.getElementById('utmify-test-feedback').className = 'hidden text-xs p-3 rounded-lg border font-mono bg-rose-500/10 text-rose-400 border-rose-500/20';
+        document.getElementById('utmify-test-feedback').textContent = 'Falha na conexão. Verifique o token.';
+      } finally {
+        document.getElementById('btn-test-utmify').disabled = false;
+      }
+    }
+
+    function buildUtmLink() {
+      const prod = document.getElementById('utm-builder-prod').value;
+      const source = document.getElementById('utm-builder-source').value.trim() || 'facebook';
+      const medium = document.getElementById('utm-builder-medium').value.trim() || 'cpc';
+      const campaign = document.getElementById('utm-builder-campaign').value.trim() || 'emola_escala_nov';
+      const content = document.getElementById('utm-builder-content').value.trim() || '';
+      const term = document.getElementById('utm-builder-term').value.trim() || '';
+
+      let url = location.origin + '/checkout/' + (prod || 'demo') + '?utm_source=' + source + '&utm_medium=' + medium + '&utm_campaign=' + campaign;
+      if (content) url += '&utm_content=' + content;
+      if (term) url += '&utm_term=' + term;
+
+      document.getElementById('utm-builder-result').textContent = url;
+    }
+
+    function copyGeneratedUtmLink() {
+      const result = document.getElementById('utm-builder-result');
+      navigator.clipboard.writeText(result.textContent).then(() => {
+        toast('Link copiado para a área de transferência.', 'success');
+      }).catch(() => {
+        // Fallback for older browsers
+        result.select();
+        document.execCommand('copy');
+        toast('Link copiado para a área de transferência.', 'success');
+      });
+    }
+
+    // --- Detail modal ---
+    function openDetailProduct(productId) {
+      // Fetch product details and show modal
+      fetch(API + '/api/produtos/' + productId, {
+        headers: { 'Authorization': 'Bearer ' + TOKEN }
+      })
+      .then(r => r.json())
+      .then(d => {
+        detailProduct = d;
+        document.getElementById('dm-title').textContent = d.nome || 'Produto';
+        // Render stats and config
+        renderDetailStats(d);
+        document.getElementById('detail-modal').classList.remove('hidden');
+      })
+      .catch(e => toast('Erro ao carregar produto.', 'error'));
+    }
+
+    function renderDetailStats(product) {
+      const statsContainer = document.getElementById('dm-stats');
+      const configContainer = document.getElementById('dm-config');
+      const txBody = document.getElementById('dm-tx');
+
+      if (!statsContainer || !configContainer || !txBody) return;
+
+      const total = product.vendas ? product.vendas.length : 0;
+      const success = product.vendas ? product.vendas.filter(v => v.status === 'pago').length : 0;
+      const volume = product.vendas ? product.vendas.filter(v => v.status === 'pago').reduce((sum, v) => sum + parseFloat(v.amount || 0), 0) : 0;
+
+      statsContainer.innerHTML = `
+        <div class="glass-card rounded-xl p-3">
+          <div class="text-xs text-slate-400 uppercase tracking-wider mb-1">Total de Vendas</div>
+          <div class="text-lg font-bold text-white font-mono">#{total}</div>
+        </div>
+        <div class="glass-card rounded-xl p-3">
+          <div class="text-xs text-slate-400 uppercase tracking-wider mb-1">Volume Total</div>
+          <div class="text-lg font-bold text-emerald-400 font-mono">MZN ${volume.toFixed(2)}</div>
+        </div>
+        <div class="glass-card rounded-xl p-3">
+          <div class="text-xs text-slate-400 uppercase tracking-wider mb-1">Conversões</div>
+          <div class="text-lg font-bold text-emerald-300 font-mono">#${success}</div>
+        </div>
+      `;
+
+      configContainer.innerHTML = `
+        <div class="mb-2"><span class="text-[10px] text-slate-400 uppercase tracking-wider">Drain Mode</span> <span class="status-badge ${product.drain_mode ? 'badge-green' : 'badge-blue'} text-[9px]">${product.drain_mode ? 'Ativado' : 'Desativado'}</span></div>
+        <div><span class="text-[10px] text-slate-400 uppercase tracking-wider">Pixel Meta</span> <span class="text-[10px] text-slate-300">${product.pixel_id || 'Não configurado'}</span></div>
+        <div><span class="text-[10px] text-slate-400 uppercase tracking-wider">Webhook</span> <span class="text-[10px] text-slate-300">${product.webhook_url || 'Não configurado'}</span></div>
+      `;
+
+      // Simplified transaction list - would normally fetch from API
+      txBody.innerHTML = product.vendas ? product.vendas.slice(0, 5).map(v => `<tr><td class="text-[10px]">${v.created || ''}</td><td class="text-[10px] text-slate-400">${v.phone || ''}</td><td class="text-[11px] font-mono text-emerald-400">MZN ${parseFloat(v.amount || 0).toFixed(2)}</td><td class="text-[10px] ${v.status === 'pago' ? 'text-emerald-400' : 'text-rose-400'}">${v.status || ''}</td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-slate-500 py-8">Não há transações.</td></tr>';
+    }
+
+    function editFromDetail() {
+      if (!detailProduct) return;
+      openProductModal(detailProduct);
+      closeDetailModal();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      detailProduct = null;
+    }
+
+    // --- Delete modal ---
+    function confirmDelete() {
+      if (!deleteTargetId) return;
+      fetch(API + '/api/admin/produtos/' + deleteTargetId, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + TOKEN }
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          toast('Produto excluído.', 'success');
+          loadProducts();
+          loadAll();
+        } else {
+          toast('Erro ao excluir produto.', 'error');
+        }
+      })
+      .catch(e => toast('Erro de comunicação.', 'error'));
+      closeDeleteModal();
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('delete-modal').classList.add('hidden');
+      deleteTargetId = null;
+      document.getElementById('del-name').textContent = '';
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => {
+      const TOKEN = localStorage.getItem('dp_token') || '';
+      if (TOKEN) {
+        showDashboard();
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('dashboard').classList.add('hidden');
+      }
+      loadProducts();
+    });
+  </script>
+</html>
