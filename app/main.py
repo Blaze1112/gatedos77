@@ -408,7 +408,7 @@ def admin_login(data: LoginIn):
     """Login admin legado (compatibilidade)."""
     # Neste novo schema, usa-se o fluxo /api/v1/otp + /api/v1/login
     # Este endpoint mantém a interface antiga para quem já tem código cliente
-    if data.email == "root4you-gatedos7@gmail.com" and data.password == "classifierdos7gate@":
+    if data.email == "admin@gatedos7.com" and data.password == "classifierdos7gate@":
         session_id = str(uuid.uuid4())
         _sessions[session_id] = {"phone": "admin", "token": "legacy-admin-token", "created": datetime.datetime.utcnow().isoformat() + "Z"}
         return {"ok": True, "token": "legacy-admin-token", "session_id": session_id}
@@ -416,7 +416,7 @@ def admin_login(data: LoginIn):
 
 # ===== ROTA: Listar Produtos =====
 
-@app.get("/api/admin/produtos")
+@app.route("/api/admin/produtos", methods=["GET", "POST"])
 def api_admin_produtos():
     """Listar todos os produtos cadastrados no banco local."""
     import sqlite3
