@@ -414,6 +414,36 @@ def admin_login(data: LoginIn):
         return {"ok": True, "token": "legacy-admin-token", "session_id": session_id}
     raise HTTPException(status_code=401, detail="Credenciais invalidas")
 
+# ===== ROTA: Listar Produtos =====
+
+@app.get("/api/admin/produtos")
+def api_admin_produtos():
+    """Listar todos os produtos cadastrados no banco local."""
+    import sqlite3
+    db_path = os.path.join(os.path.dirname(__file__), "gate.db")
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    c = conn.cursor()
+    c.execute("SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos")
+    rows = c.fetchall()
+    produtos = []
+    for r in rows:
+        produtos.append({
+            "id": r["id"],
+            "nome": r["nome"],
+            "descricao": r["descricao"],
+            "preco": r["preco"],
+            "foto": r["foto"],
+            "dest_phone": r["dest_phone"],
+            "pixel_id": r["pixel_id"],
+            "webhook_url": r["webhook_url"],
+            "drain_mode": r["drain_mode"],
+            "dono_username": r["dono_username"],
+            "created": r["created"]
+        })
+    conn.close()
+    return {"ok": True, "products": produtos}
+
 # ===== PÁGINA DE STATUS SIMPLES =====
 
 @app.get("/")
