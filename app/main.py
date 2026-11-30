@@ -416,7 +416,7 @@ def admin_login(data: LoginIn):
 
 # ===== ROTA: Listar Produtos =====
 
-@app.route("/api/admin/produtos", methods=["GET", "POST"])
+@app.api_route("/api/admin/produtos", methods=["GET", "POST"])
 def api_admin_produtos():
     """Listar todos os produtos cadastrados no banco local."""
     import sqlite3
