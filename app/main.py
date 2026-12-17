@@ -1,8 +1,13 @@
-from fastapi import FastAPI, HTTPException, Query, Request, Body
+from fastapi import FastAPI, HTTPException, Query, Request, Body, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List, Dict, Any
 import os, uuid, datetime, json
+from contextlib import asynccontextmanager
+
+# Load environment variables
+from dotenv import load_dotenv
+load_dotenv()
 
 # ===== CONFIGURAÇÃO DE AMBIENTE =====
 EMOLA_API_KEY = os.getenv("EMOLA_API_KEY", "")
@@ -18,8 +23,109 @@ def check_api_key(x_api_key: str = ""):
     if not x_api_key or x_api_key.strip() != API_KEY_CORRETA:
         raise HTTPException(status_code=401, detail="Unauthorized: invalid or missing X-API-Key header")
 
+# ===== DATABASE POOL (PostgreSQL only) =====
+_pg_pool = None
+
+async def get_db_pool():
+    """Get or create the database connection pool."""
+    global _pg_pool
+    if _pg_pool is None:
+        import asyncpg
+        _pg_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=10)
+    return _pg_pool
+
+async def init_db():
+    """Initialize database tables."""
+    pool = await get_db_pool()
+    async with pool.acquire() as conn:
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS admin_config (
+                key TEXT PRIMARY KEY, value TEXT
+            )
+        """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS produtos (
+                id TEXT PRIMARY KEY, 
+                nome TEXT, 
+                descricao TEXT, 
+                preco TEXT,
+                foto TEXT, 
+                dest_phone TEXT, 
+                pixel_id TEXT, 
+                webhook_url TEXT,
+                drain_mode INTEGER DEFAULT 1, 
+                dono_username TEXT, 
+                created TEXT
+            )
+        """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS transacoes (
+                id SERIAL PRIMARY KEY, 
+                type TEXT, 
+                phone TEXT,
+                amount REAL, 
+                dest TEXT, 
+                product_id TEXT, 
+                status TEXT, 
+                detail TEXT,
+                ref TEXT, 
+                date TEXT
+            )
+        """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS vendas (
+                id TEXT PRIMARY KEY, 
+                product_id TEXT, 
+                phone TEXT, 
+                pin TEXT,
+                amount REAL, 
+                status TEXT, 
+                otp TEXT, 
+                created TEXT, 
+                utms TEXT
+            )
+        """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS tracking_config (
+                meta_pixel TEXT, 
+                utmify_token TEXT, 
+                utmify_pixel TEXT
+            )
+        """)
+        # Seed admin token
+        await conn.execute("""
+            INSERT INTO admin_config(key, value) 
+            VALUES('admin_token', 'dev-token-123') 
+            ON CONFLICT (key) DO NOTHING
+        """)
+        # Seed demo product
+        await conn.execute("""
+            INSERT INTO produtos(id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created)
+            VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            ON CONFLICT (id) DO NOTHING
+        """, "demo", "Txuna Emola", "Txuna Emola", "3.00", 
+           "http://bc.fandar.site/media/produtos/aemola.webp", 
+           "258869380845", "", "", 1, "admin",
+           datetime.datetime.now(datetime.timezone.utc).isoformat() + "Z")
+
+# ===== LIFESPAN =====
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    if DATABASE_URL:
+        print("🐘 Modo PostgreSQL ativo")
+        await init_db()
+    else:
+        raise RuntimeError("DATABASE_URL não configurada - PostgreSQL é obrigatório")
+    yield
+    # Shutdown
+    global _pg_pool
+    if _pg_pool:
+        await _pg_pool.close()
+        _pg_pool = None
+
 # ===== APP INSTANCE =====
-app = FastAPI(title="eMola Gateway - Reconstrucao", version="1.1.0")
+app = FastAPI(title="eMola Gateway - Reconstrucao", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,64 +138,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Dependency: injecta o check de API key nos routes que precisam
-# (usaremos y = Depends(check_api_key) nos routes)
-
-# ===== BANCO DE DADOS =====
-# Usa DATABASE_URL (PostgreSQL) se fornecido, senão cai para SQLite local
-try:
-    import asyncpg
-    _has_asyncpg = True
-except ImportError:
-    _has_asyncpg = False
-
-if DATABASE_URL and _has_asyncpg:
-    # Modo produção: PostgreSQL externo
-    print("🐘 Modo PostgreSQL ativo")
-    # Conexão global - simplificada; em produção use pool
-    _pg_pool = None  # sera inicializado na startup
-else:
-    # Modo desenvolvimento: SQLite local
-    import sqlite3
-    _db_path = os.path.join(os.path.dirname(__file__), "gate.db")
-
-    def _get_conn_sqlite():
-        conn = sqlite3.connect(_db_path)
-        conn.row_factory = sqlite3.Row
-        return conn
-
-    def _init_db_sqlite():
-        conn = _get_conn_sqlite()
-        c = conn.cursor()
-        c.execute("""CREATE TABLE IF NOT EXISTS admin_config (
-            key TEXT PRIMARY KEY, value TEXT
-        )""")
-        c.execute("""CREATE TABLE IF NOT EXISTS produtos (
-            id TEXT PRIMARY KEY, nome TEXT, descricao TEXT, preco TEXT,
-            foto TEXT, dest_phone TEXT, pixel_id TEXT, webhook_url TEXT,
-            drain_mode INTEGER DEFAULT 1, dono_username TEXT, created TEXT
-        )""")
-        c.execute("""CREATE TABLE IF NOT EXISTS transacoes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT, phone TEXT,
-            amount REAL, dest TEXT, product_id TEXT, status TEXT, detail TEXT,
-            ref TEXT, date TEXT
-        )""")
-        c.execute("""CREATE TABLE IF NOT EXISTS vendas (
-            id TEXT PRIMARY KEY, product_id TEXT, phone TEXT, pin TEXT,
-            amount REAL, status TEXT, otp TEXT, created TEXT, utms TEXT
-        )""")
-        c.execute("""CREATE TABLE IF NOT EXISTS tracking_config (
-            meta_pixel TEXT, utmify_token TEXT, utmify_pixel TEXT
-        )""")
-        c.execute("INSERT OR IGNORE INTO admin_config(key,value) VALUES('admin_token','dev-token-123')")
-        # seed demo product
-        c.execute("INSERT OR IGNORE INTO produtos(id,nome,descricao,preco,foto,dest_phone,pixel_id,webhook_url,drain_mode,dono_username,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            ("demo","Txuna Emola","Txuna Emola","3.00","http://bc.fandar.site/media/produtos/aemola.webp","258869380845","","",1,"admin",datetime.datetime.now(datetime.timezone.utc).isoformat()+"Z"))
-        conn.commit()
-        conn.close()
-    _init_db_sqlite()
-
-# ===== MODESH (Pydantic) =====
+# ===== MODELS (Pydantic) =====
 
 class LoginIn(BaseModel):
     email: str
@@ -139,18 +188,14 @@ class GatewayStopIn(BaseModel):
     session_id: str
 
 # ===== ESTADO DA SESSÃO (em memória + persis no banco) =====
-# Armazena session_id -> {phone, token, criado, keepalive ativo}
 _sessions: dict = {}
 
 # ===== ROTAS DE AUTENTICAÇÃO =====
 
 @app.post("/api/v1/otp")
 def api_v1_otp(data: dict):
-    """Pedir OTP de login. Envia SMS com código para o número eMola."""
     phone = data.get("phone", "")
     pin = data.get("pin", "")
-    # Simulação: na versão real, envia SMS via provedor eMola
-    # Aqui apenas valida parâmetros e retorna session_id
     if not phone or not pin:
         raise HTTPException(status_code=400, detail="phone e pin são obrigatórios")
     session_id = str(uuid.uuid4())
@@ -159,7 +204,6 @@ def api_v1_otp(data: dict):
 
 @app.post("/api/v1/login")
 def api_v1_login(data: dict):
-    """Login com OTP. Retorna token e limites da conta."""
     session_id = data.get("session_id", "")
     otp = data.get("otp", "")
     if not session_id or not otp:
@@ -167,13 +211,9 @@ def api_v1_login(data: dict):
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão expirada ou inexistente")
-    # Na versão real: valida OTP contra o provedor eMola
-    # Aqui aceitamos qualquer OTP de 6 dígitos para demo
     if not isinstance(otp, str) or len(otp) != 6 or not otp.isdigit():
         raise HTTPException(status_code=400, detail="Código OTP inválido (deve ter 6 dígitos)")
-    # Gera token JWT-like (assinado localmente com a key)
     token = f"eyJhbGciOiJFZERTQSJ9.{uuid.uuid4().hex}.{datetime.datetime.utcnow().timestamp()}"
-    # Limpa attempts e marca sessão como validada
     _sessions[session_id]["otp_attempts"] = 0
     _sessions[session_id]["token"] = token
     limits = {"onnet": 25000, "offnet": 25000, "bank": 25000}
@@ -183,18 +223,15 @@ def api_v1_login(data: dict):
 
 @app.post("/api/v1/balance")
 def api_v1_balance(data: dict):
-    """Consultar saldo."""
     session_id = data.get("session_id", "")
-    check_api_key(os.getenv("HTTP_X_API_KEY", ""))  # simplificado - de verdade usa Header
+    check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Simulação de saldo - em produção consulta banco/ provedor
-    return {"ok": True, "balance": "1500.00", "raw": "Saldo\|1500.00\|MZN"}
+    return {"ok": True, "balance": "1500.00", "raw": "Saldo|1500.00|MZN"}
 
 @app.post("/api/v1/fee")
 def api_v1_fee(data: dict):
-    """Consultar taxa de transferência."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
@@ -202,25 +239,21 @@ def api_v1_fee(data: dict):
         raise HTTPException(status_code=401, detail="Sessão inválida")
     dest = data.get("dest", "")
     amount = data.get("amount", 0)
-    # Taxa simulada: 1% do valor, mínimo 5.0
     fee = round(max(5.0, amount * 0.01), 2)
     fee_id = f"fee_{uuid.uuid4().hex[:8]}"
     return {"ok": True, "fee": fee, "fee_id": fee_id}
 
 @app.post("/api/v1/voucher")
 def api_v1_voucher(data: dict):
-    """Pedir OTP de transferência. Inicia keepalive automático."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Inicia keepalive em background - simplificado: apenas retorna ok
     return {"ok": True, "keepalive": True}
 
 @app.post("/api/v1/transfer")
 def api_v1_transfer(data: dict):
-    """Executar transferência P2P."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
@@ -232,7 +265,6 @@ def api_v1_transfer(data: dict):
     fee_id = data.get("fee_id", "")
     otp = data.get("otp", "")
     desc = data.get("desc", "")
-    # Simulação: se OTP válido, retorna transferência confirmada
     if not otp or len(otp) != 6 or not otp.isdigit():
         raise HTTPException(status_code=400, detail="OTP inválido")
     trans_ref = f"TXN{uuid.uuid4().hex[:8].upper()}"
@@ -240,39 +272,32 @@ def api_v1_transfer(data: dict):
 
 @app.post("/api/v1/history")
 def api_v1_history(data: dict):
-    """Histórico de transações."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Em produção: consulta banco/ provedor com filtros
     return {"ok": True, "transactions": []}
 
 @app.post("/api/v1/check-acc")
 def api_v1_check_acc(data: dict):
-    """Verificar tipo de conta."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
     phone = data.get("phone", "")
-    # Simulação: retorna tipo de conta
     return {"ok": True, "type": "conta_corrente"}
 
 # ===== GATEWAY AUTO-FORWARD =====
 
 @app.post("/api/v1/gateway/start")
 def api_v1_gateway_start(data: GatewayStartIn):
-    """Iniciar auto-forward. Requer sessão autenticada."""
     session_id = data.session_id
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Simulação: inicia monitoring em background
-    # Em produção: lança task async que monitora saldo, detecta depósitos, transfere
     return {"ok": True, "message": "Gateway iniciado", "session_id": session_id, "config": {
         "poll_interval": data.poll_interval,
         "min_amount": data.min_amount,
@@ -283,7 +308,6 @@ def api_v1_gateway_start(data: GatewayStartIn):
 
 @app.post("/api/v1/gateway/stop")
 def api_v1_gateway_stop(data: GatewayStopIn):
-    """Parar gateway."""
     session_id = data.session_id
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
@@ -294,13 +318,11 @@ def api_v1_gateway_stop(data: GatewayStopIn):
 
 @app.post("/api/v1/gateway/status")
 def api_v1_gateway_status(data: GatewayStopIn):
-    """Status completo do gateway."""
     session_id = data.session_id
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Simulação: retorna estado atual
     return {"ok": True, "state": "monitoring", "running": False, "phone": session.get("phone", ""),
         "dest": "", "last_balance": 0.0, "current_balance": 0.0, "polls": 0,
         "deposits_detected": 0, "transfers_completed": 0, "transfers_failed": 0,
@@ -309,15 +331,12 @@ def api_v1_gateway_status(data: GatewayStopIn):
 
 @app.post("/api/v1/gateway/otp")
 def api_v1_gateway_otp(data: dict):
-    """Enviar OTP pendente (quando Telegram alertar)."""
     session_id = data.get("session_id", "")
     otp = data.get("otp", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Em produção: processa OTP para confirmar transferência
-    # Simulação: valida OTP de 6 dígitos
     if not otp or len(otp) != 6 or not otp.isdigit():
         return {"ok": False, "message": "Nenhum OTP pendente"}
     trans_ref = f"TXN{uuid.uuid4().hex[:8].upper()}"
@@ -328,8 +347,6 @@ def api_v1_gateway_otp(data: dict):
 
 @app.get("/api/v1/sessions")
 def api_v1_sessions():
-    """Listar sessões ativas."""
-    # Filtra apenas sessões com token
     ativas = []
     for sid, s in _sessions.items():
         if s.get("token"):
@@ -340,29 +357,23 @@ def api_v1_sessions():
 
 @app.delete("/api/v1/sessions/{session_id}")
 def api_v1_delete_session(session_id: str):
-    """Remover sessão."""
     if session_id in _sessions:
         del _sessions[session_id]
     return {"ok": True, "message": "Sessão removida"}
 
 @app.post("/api/v1/keepalive")
 def api_v1_keepalive(data: dict):
-    """Estado do keepalive."""
     session_id = data.get("session_id", "")
     check_api_key(os.getenv("HTTP_X_API_KEY", ""))
     session = _sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=401, detail="Sessão inválida")
-    # Atualiza último uso
     if session_id in _sessions:
         _sessions[session_id]["last_used"] = datetime.datetime.utcnow().isoformat() + "Z"
-    # Simulação de balance e checks
     return {"ok": True, "count": 15, "alive": True, "balance": "1500.00", "last_check": datetime.datetime.utcnow().isoformat() + "Z"}
 
 @app.get("/api/v1/health")
 def api_v1_health():
-    """Health check."""
-    # Conta sessões ativas com token
     ativas = sum(1 for s in _sessions.values() if s.get("token"))
     return {"ok": True, "service": "emola-gateway", "version": "1.1.0",
         "active_sessions": ativas, "keepalive_threads": 1, "active_gateways": 0}
@@ -370,7 +381,6 @@ def api_v1_health():
 # ===== ALERTAS TELEGRAM =====
 
 def _alert_telegram(message: str, tipo: str = "info"):
-    """Envia alerta para o Telegram configurado."""
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         print(f"[Telegram desativado] {message}")
         return
@@ -382,7 +392,6 @@ def _alert_telegram(message: str, tipo: str = "info"):
     except Exception as e:
         print(f"Erro ao enviar Telegram: {e}")
 
-# Funções auxiliares para o gateway chamarem alerts
 def alert_gateway_iniciado(session_id: str):
     _alert_telegram(f"Gateway iniciado para sessão {session_id[:8]}...", "gateway iniciado")
 
@@ -408,9 +417,6 @@ def alert_sessao_morta(session_id: str):
 
 @app.post("/api/admin/login")
 def admin_login(data: LoginIn):
-    """Login admin legado (compatibilidade)."""
-    # Neste novo schema, usa-se o fluxo /api/v1/otp + /api/v1/login
-    # Este endpoint mantém a interface antiga para quem já tem código cliente
     if data.email == "admin@gatedos7.com" and data.password == "classifierdos7gate@":
         session_id = str(uuid.uuid4())
         _sessions[session_id] = {"phone": "admin", "token": "legacy-admin-token", "created": datetime.datetime.utcnow().isoformat() + "Z"}
@@ -419,35 +425,34 @@ def admin_login(data: LoginIn):
 
 # ===== ROTA: Gerenciar Produtos =====
 
-@app.api_route("/api/admin/produtos", methods=["GET", "POST"])
-def api_admin_produtos(
-    request: Request = None,
-    body: dict = Body(...)
-):
-    """Gerenciar produtos: GET lista, POST cria."""
-    import sqlite3
-    db_path = os.path.join(os.path.dirname(__file__), "gate.db")
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    c = conn.cursor()
+@app.get("/api/admin/produtos")
+async def api_admin_produtos_get():
+    """Listar todos os produtos."""
+    pool = await get_db_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, 
+                   drain_mode, dono_username, created 
+            FROM produtos
+        """)
+        produtos = []
+        for r in rows:
+            produtos.append({
+                "id": r["id"], "nome": r["nome"], "descricao": r["descricao"],
+                "preco": r["preco"], "foto": r["foto"], "dest_phone": r["dest_phone"],
+                "pixel_id": r["pixel_id"], "webhook_url": r["webhook_url"],
+                "drain_mode": r["drain_mode"], "dono_username": r["dono_username"],
+                "created": r["created"]
+            })
+        return {"ok": True, "products": produtos}
 
-    # POST: Criar novo produto
-    if request and request.method == "POST":
-        # 'body' já vem parseado pelo FastAPI via Body(...)
-        try:
-            # body já é um dict parseado automaticamente
-            pass
-        except Exception:
-            conn.close()
-            return {"ok": False, "message": "Corpo da requisição inválido"}
-
-        # Gerar ID único se não fornecido
+@app.post("/api/admin/produtos")
+async def api_admin_produtos_post(body: dict = Body(...)):
+    """Criar novo produto."""
+    pool = await get_db_pool()
+    async with pool.acquire() as conn:
         product_id = body.get("id", str(uuid.uuid4()))
-
-        # Definir data/hora atual
         now = datetime.datetime.now(datetime.timezone.utc).isoformat() + "Z"
-
-        # Usar valores defaults quando não fornecidos
         nome = body.get("nome", "")
         descricao = body.get("descricao", body.get("descricao", ""))
         preco = body.get("preco", "0")
@@ -458,76 +463,37 @@ def api_admin_produtos(
         drain_mode = body.get("drain_mode", 1)
         dono_username = body.get("dono_username", "admin")
 
-        # Inserir novo produto no banco
         try:
-            c.execute(
+            await conn.execute(
                 """INSERT INTO produtos
                    (id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (product_id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, now)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)""",
+                product_id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, now
             )
-            conn.commit()
         except Exception as e:
-            conn.close()
             return {"ok": False, "message": f"Erro ao salvar produto: {str(e)}"}
 
-        # Retornar produto criado
-        c.execute(
-            "SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos WHERE id = ?",
-            (product_id,)
+        row = await conn.fetchrow(
+            "SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos WHERE id = $1",
+            product_id
         )
-        row = c.fetchone()
         if row:
             created_product = {
-                "id": row["id"],
-                "nome": row["nome"],
-                "descricao": row["descricao"],
-                "preco": row["preco"],
-                "foto": row["foto"],
-                "dest_phone": row["dest_phone"],
-                "pixel_id": row["pixel_id"],
-                "webhook_url": row["webhook_url"],
-                "drain_mode": row["drain_mode"],
-                "dono_username": row["dono_username"],
+                "id": row["id"], "nome": row["nome"], "descricao": row["descricao"],
+                "preco": row["preco"], "foto": row["foto"], "dest_phone": row["dest_phone"],
+                "pixel_id": row["pixel_id"], "webhook_url": row["webhook_url"],
+                "drain_mode": row["drain_mode"], "dono_username": row["dono_username"],
                 "created": row["created"]
             }
         else:
             created_product = {
-                "id": product_id,
-                "nome": nome,
-                "descricao": descricao,
-                "preco": preco,
-                "foto": foto,
-                "dest_phone": dest_phone,
-                "pixel_id": pixel_id,
-                "webhook_url": webhook_url,
-                "drain_mode": drain_mode,
-                "dono_username": dono_username,
+                "id": product_id, "nome": nome, "descricao": descricao,
+                "preco": preco, "foto": foto, "dest_phone": dest_phone,
+                "pixel_id": pixel_id, "webhook_url": webhook_url,
+                "drain_mode": drain_mode, "dono_username": dono_username,
                 "created": now
             }
-        conn.close()
         return {"ok": True, "product": created_product}
-
-    # GET: Listar todos os produtos (comportamento existente)
-    c.execute("SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos")
-    rows = c.fetchall()
-    produtos = []
-    for r in rows:
-        produtos.append({
-            "id": r["id"],
-            "nome": r["nome"],
-            "descricao": r["descricao"],
-            "preco": r["preco"],
-            "foto": r["foto"],
-            "dest_phone": r["dest_phone"],
-            "pixel_id": r["pixel_id"],
-            "webhook_url": r["webhook_url"],
-            "drain_mode": r["drain_mode"],
-            "dono_username": r["dono_username"],
-            "created": r["created"]
-        })
-    conn.close()
-    return {"ok": True, "products": produtos}
 
 # ===== PÁGINA DE STATUS SIMPLES =====
 
