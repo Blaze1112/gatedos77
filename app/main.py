@@ -11,6 +11,12 @@ load_dotenv()
 
 # ===== CONFIGURAÇÃO DE AMBIENTE =====
 EMOLA_API_KEY = os.getenv("EMOLA_API_KEY", "")
+# Database config from individual params (fallback to DATABASE_URL if provided)
+DB_HOST = os.getenv("DB_HOST", "")
+DB_PORT = os.getenv("DB_PORT", "5432")
+DB_USER = os.getenv("DB_USER", "")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+DB_NAME = os.getenv("DB_NAME", "postgres")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
@@ -26,12 +32,23 @@ def check_api_key(x_api_key: str = ""):
 # ===== DATABASE POOL (PostgreSQL only) =====
 _pg_pool = None
 
+def build_database_url():
+    """Build DATABASE_URL from individual params if not provided directly."""
+    if DATABASE_URL:
+        return DATABASE_URL
+    if DB_HOST and DB_USER and DB_PASSWORD:
+        return f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+    return None
+
 async def get_db_pool():
     """Get or create the database connection pool."""
     global _pg_pool
     if _pg_pool is None:
         import asyncpg
-        _pg_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=10)
+        db_url = build_database_url()
+        if not db_url:
+            raise RuntimeError("Database configuration missing. Set DATABASE_URL or DB_HOST/DB_USER/DB_PASSWORD/DB_NAME/DB_PORT")
+        _pg_pool = await asyncpg.create_pool(db_url, min_size=1, max_size=10)
     return _pg_pool
 
 async def init_db():
