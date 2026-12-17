@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -23,8 +23,11 @@ app = FastAPI(title="eMola Gateway - Reconstrucao", version="1.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=[
+        "https://gatedos77.onrender.com",
+        "https://gatedos77dash.onrender.com"
+    ],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -417,10 +420,12 @@ def admin_login(data: LoginIn):
 # ===== ROTA: Gerenciar Produtos =====
 
 @app.api_route("/api/admin/produtos", methods=["GET", "POST"])
-def api_admin_produtos(request: Request = None):
+def api_admin_produtos(
+    request: Request = None,
+    body: dict = Body(...)
+):
     """Gerenciar produtos: GET lista, POST cria."""
     import sqlite3
-    import json
     db_path = os.path.join(os.path.dirname(__file__), "gate.db")
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -428,8 +433,10 @@ def api_admin_produtos(request: Request = None):
 
     # POST: Criar novo produto
     if request and request.method == "POST":
+        # 'body' já vem parseado pelo FastAPI via Body(...)
         try:
-            body = request.json()
+            # body já é um dict parseado automaticamente
+            pass
         except Exception:
             conn.close()
             return {"ok": False, "message": "Corpo da requisição inválido"}
