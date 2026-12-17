@@ -894,6 +894,13 @@
         tab.classList.remove('active');
       });
       event.target.classList.add('active');
+      
+      // Carregar dados específicos da tab
+      if (tabName === 'products') {
+        loadProducts();
+      } else if (tabName === 'transactions') {
+        loadTransactions();
+      }
     }
 
     // --- Funções de Products ---
