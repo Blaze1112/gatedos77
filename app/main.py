@@ -34,10 +34,15 @@ _pg_pool = None
 
 def build_database_url():
     """Build DATABASE_URL from individual params if not provided directly."""
+    # Prefer individual params (more reliable, avoids URL parsing issues with special chars in password)
+    if DB_HOST and DB_USER and DB_PASSWORD:
+        from urllib.parse import quote
+        # URL-encode the password to handle special characters
+        encoded_password = quote(DB_PASSWORD, safe='')
+        return f"postgresql://{DB_USER}:{encoded_password}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+    # Fallback to DATABASE_URL if individual params not available
     if DATABASE_URL:
         return DATABASE_URL
-    if DB_HOST and DB_USER and DB_PASSWORD:
-        return f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
     return None
 
 async def get_db_pool():
@@ -516,4 +521,4 @@ async def api_admin_produtos_post(body: dict = Body(...)):
 
 @app.get("/")
 def root():
-    return {"mensagem": "eMola Gateway API v1.2.0", "status": "ativo", "documentacao": "https://gatedos7-emola.onrender.com/docs"}
+    return {"mensagem": "eMola Gateway API v1.1.0", "status": "ativo", "documentacao": "https://gatedos7-emola.onrender.com/docs"}
