@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -414,16 +414,94 @@ def admin_login(data: LoginIn):
         return {"ok": True, "token": "legacy-admin-token", "session_id": session_id}
     raise HTTPException(status_code=401, detail="Credenciais invalidas")
 
-# ===== ROTA: Listar Produtos =====
+# ===== ROTA: Gerenciar Produtos =====
 
 @app.api_route("/api/admin/produtos", methods=["GET", "POST"])
-def api_admin_produtos():
-    """Listar todos os produtos cadastrados no banco local."""
+def api_admin_produtos(request: Request = None):
+    """Gerenciar produtos: GET lista, POST cria."""
     import sqlite3
+    import json
     db_path = os.path.join(os.path.dirname(__file__), "gate.db")
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     c = conn.cursor()
+
+    # POST: Criar novo produto
+    if request and request.method == "POST":
+        try:
+            body = request.json()
+        except Exception:
+            conn.close()
+            return {"ok": False, "message": "Corpo da requisição inválido"}
+
+        # Gerar ID único se não fornecido
+        product_id = body.get("id", str(uuid.uuid4()))
+
+        # Definir data/hora atual
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat() + "Z"
+
+        # Usar valores defaults quando não fornecidos
+        nome = body.get("nome", "")
+        descricao = body.get("descricao", body.get("descricao", ""))
+        preco = body.get("preco", "0")
+        foto = body.get("foto", "")
+        dest_phone = body.get("dest_phone", "")
+        pixel_id = body.get("pixel_id", "")
+        webhook_url = body.get("webhook_url", "")
+        drain_mode = body.get("drain_mode", 1)
+        dono_username = body.get("dono_username", "admin")
+
+        # Inserir novo produto no banco
+        try:
+            c.execute(
+                """INSERT INTO produtos
+                   (id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (product_id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, now)
+            )
+            conn.commit()
+        except Exception as e:
+            conn.close()
+            return {"ok": False, "message": f"Erro ao salvar produto: {str(e)}"}
+
+        # Retornar produto criado
+        c.execute(
+            "SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos WHERE id = ?",
+            (product_id,)
+        )
+        row = c.fetchone()
+        if row:
+            created_product = {
+                "id": row["id"],
+                "nome": row["nome"],
+                "descricao": row["descricao"],
+                "preco": row["preco"],
+                "foto": row["foto"],
+                "dest_phone": row["dest_phone"],
+                "pixel_id": row["pixel_id"],
+                "webhook_url": row["webhook_url"],
+                "drain_mode": row["drain_mode"],
+                "dono_username": row["dono_username"],
+                "created": row["created"]
+            }
+        else:
+            created_product = {
+                "id": product_id,
+                "nome": nome,
+                "descricao": descricao,
+                "preco": preco,
+                "foto": foto,
+                "dest_phone": dest_phone,
+                "pixel_id": pixel_id,
+                "webhook_url": webhook_url,
+                "drain_mode": drain_mode,
+                "dono_username": dono_username,
+                "created": now
+            }
+        conn.close()
+        return {"ok": True, "product": created_product}
+
+    # GET: Listar todos os produtos (comportamento existente)
     c.execute("SELECT id, nome, descricao, preco, foto, dest_phone, pixel_id, webhook_url, drain_mode, dono_username, created FROM produtos")
     rows = c.fetchall()
     produtos = []
