@@ -516,4 +516,4 @@ async def api_admin_produtos_post(body: dict = Body(...)):
 
 @app.get("/")
 def root():
-    return {"mensagem": "eMola Gateway API v1.1.0", "status": "ativo", "documentacao": "https://gatedos7-emola.onrender.com/docs"}
+    return {"mensagem": "eMola Gateway API v1.2.0", "status": "ativo", "documentacao": "https://gatedos7-emola.onrender.com/docs"}
