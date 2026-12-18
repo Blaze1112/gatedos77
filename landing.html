@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateDos 7 — Pagamentos eMola Automatizados</title>
+  <script src="https://cdn.tailwindcss.com/3.4.1"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            surface: {
+              base: '#08090d',
+              card: 'rgba(17, 21, 33, 0.65)',
+              elevated: 'rgba(23, 29, 45, 0.75)',
+              border: 'rgba(255, 255, 255, 0.07)',
+              borderHover: 'rgba(99, 102, 241, 0.35)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: #07080c;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.12), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(14, 165, 233, 0.05), transparent 70%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-panel {
+      background: rgba(15, 19, 31, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 4px 20px rgba(79, 70, 229, 0.3); }
+    .btn-primary:hover { box-shadow: 0 8px 30px rgba(79, 70, 229, 0.4); transform: translateY(-2px); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.04); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; border-color: rgba(255, 255, 255, 0.15); transform: translateY(-2px); }
+    .feature-card {
+      background: rgba(15, 19, 31, 0.5);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 24px;
+      transition: all 0.3s ease;
+    }
+    .feature-card:hover { border-color: rgba(99, 102, 241, 0.3); transform: translateY(-4px); }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="glass-panel border-b border-white/[0.06] fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-400">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <span class="text-white font-bold text-lg tracking-tight">GateDos 7</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="/admin-dashboard" class="btn-action btn-secondary text-sm hidden sm:inline-flex">Painel Admin</a>
+        <a href="#contact" class="btn-action btn-primary text-sm">Começar Agora</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="min-h-screen flex items-center justify-center pt-16 px-4">
+    <div class="max-w-5xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-sm font-medium mb-8">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Produção Ativa — 1000+ vendas/dia</span>
+      </div>
+      
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-6">
+        Pagamentos eMola<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-sky-400">Automatizados</span>
+      </h1>
+      
+      <p class="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto mb-10 leading-relaxed">
+        Checkout dinâmico, drenagem inteligente de saldo, integração UTMify nativa e dashboard em tempo real. 
+        Tudo sem tocar no gateway manualmente.
+      </p>
+      
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+        <a href="#demo" class="btn-action btn-primary text-base px-8 py-3">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+          Ver Demo ao Vivo
+        </a>
+        <a href="#features" class="btn-action btn-secondary text-base px-8 py-3">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Ver Recursos
+        </a>
+      </div>
+
+      <!-- Trust indicators -->
+      <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500">
+        <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg> Zero SMS duplicados</span>
+        <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg> PIN-direct login (b66)</span>
+        <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg> UTMify tempo real</span>
+        <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg> Drain mode opcional</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- FEATURES -->
+  <section id="features" class="py-20 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-4">Por que GateDos 7?</h2>
+        <p class="text-slate-400 text-lg max-w-2xl mx-auto">Arquitetura pensada para escala real — cada fix vem de produção, não de teoria.</p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="feature-card">
+          <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 text-indigo-400">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Checkout Inteligente</h3>
+          <p class="text-slate-400 text-sm">Reusa venda aguarda_otp (b68 fix 2) — zero SMS duplicado no refresh. PIN-direct (b66) para dispositivos conhecidos.</p>
+        </div>
+        
+        <div class="feature-card">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 text-emerald-400">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Drain Mode</h3>
+          <p class="text-slate-400 text-sm">Cobra todo saldo disponível ou valor fixo. Saldo vem grátis no login (b63) — sem /balance extra.</p>
+        </div>
+        
+        <div class="feature-card">
+          <div class="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center mb-4 text-sky-400">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">UTMify Nativo</h3>
+          <p class="text-slate-400 text-sm">Disparo em tempo real no confirmar. Pixel client-side + webhook server-side. Fallback global por produto.</p>
+        </div>
+        
+        <div class="feature-card">
+          <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mb-4 text-purple-400">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-2">Dashboard Tempo Real</h3>
+          <p class="text-slate-400 text-sm">Visão geral, transações, produtos, UTMify. Filtros por período. Métricas: volume, sucesso, drains, erros.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH STACK -->
+  <section class="py-20 px-4 sm:px-6 lg:px-8 bg-white/[0.01] border-y border-white/[0.03]">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-12">
+        <h2 class="text-3xl font-bold tracking-tight text-white mb-4">Stack de Produção</h2>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+        <div class="p-6 feature-card"><div class="text-3xl font-bold text-indigo-400 mb-1">Node.js</div><div class="text-xs text-slate-400">Express + Keep-Alive</div></div>
+        <div class="p-6 feature-card"><div class="text-3xl font-bold text-green-400 mb-1">Supabase</div><div class="text-xs text-slate-400">PostgreSQL + Pooling</div></div>
+        <div class="p-6 feature-card"><div class="text-3xl font-bold text-orange-400 mb-1">Render</div><div class="text-xs text-slate-400">Deploy + Keep-Alive</div></div>
+        <div class="p-6 feature-card"><div class="text-3xl font-bold text-pink-400 mb-1">eMola</div><div class="text-xs text-slate-400">Gateway vitoria-ae33</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO / CTA -->
+  <section id="demo" class="py-20 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl mx-auto text-center">
+      <div class="glass-panel rounded-2xl p-8 sm:p-12 border border-white/[0.06]">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-6 text-indigo-400">
+          <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-3">Pronto para testar?</h2>
+        <p class="text-slate-400 mb-8 max-w-lg mx-auto">Crie um produto no painel, gere o link de checkout com UTMs, e veja a conversão cair na UTMify em segundos.</p>
+        <a href="/admin-dashboard" class="btn-action btn-primary text-lg px-10 py-4">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+          Acessar Painel Admin
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="contact" class="py-12 px-4 border-t border-white/[0.04]">
+    <div class="max-w-7xl mx-auto text-center text-xs text-slate-500">
+      <p>GateDos 7 Secure Infrastructure &middot; Protocolo de Pagamentos eMola &middot; Integração UTMify</p>
+      <p class="mt-2">Deploy no Render &middot; Banco Supabase (pooler) &middot; Gateway vitoria-ae33.onrender.com</p>
+    </div>
+  </footer>
+
+</body>
+</html>

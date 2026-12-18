@@ -1,0 +1,9 @@
+.env
+node_modules/
+*.log
+*.err
+*.out
+.DS_Store
+*.sqlite
+*.db
+gate.db

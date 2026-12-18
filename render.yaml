@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: gatedos7
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: EMOLA_API_KEY
+        value: dev-key-change-me
+      - key: GATEWAY_URL
+        value: https://vitoria-ae33.onrender.com
+      - key: DEST_PHONE
+        value: "258870793069"
+      - key: NODE_VERSION
+        value: 22
+      - key: SUPABASE_URL
+        value: https://gjrtrxtuuxgbqxbwoxrx.supabase.co
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: DB_HOST
+        value: db.gjrtrxtuuxgbqxbwoxrx.supabase.co
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_USER
+        value: postgres
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: postgres
+      - key: RENDER_EXTERNAL_URL
+        value: https://gatedos7.onrender.com
